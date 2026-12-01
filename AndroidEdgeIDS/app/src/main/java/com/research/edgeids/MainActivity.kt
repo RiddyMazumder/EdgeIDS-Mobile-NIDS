@@ -179,15 +179,32 @@ class MainActivity : AppCompatActivity() {
         // 1. Auto-detect and display hardware profile & 16 KB page size
         displayHardwareInfo()
 
-        // 2. Discover models and initialize benchmark runner state
+        // 2. Discover models and auto-download model weights on first launch
         suite = BenchmarkSuite(this)
-        val discovered = suite.discoverModels()
-        resetBenchmarkUi(discovered.size)
+        val downloader = com.research.edgeids.telemetry.ModelDownloader(this)
 
-        // 3. Populate Dashboard with all 96 tested models scrollable with latency in ms
-        populateRecentModels(suite)
+        lifecycleScope.launch {
+            if (!downloader.isModelsInstalled()) {
+                tvBenchmarkStatus.text = "First Launch: Initializing ONNX Model Weights..."
+                downloader.autoDownloadAndInstallModels(
+                    onProgress = { _, _, msg ->
+                        tvBenchmarkStatus.text = msg
+                    },
+                    onComplete = { success, count ->
+                        val discovered = suite.discoverModels()
+                        resetBenchmarkUi(discovered.size)
+                        populateRecentModels(suite)
+                        Toast.makeText(this@MainActivity, "Ready! Initialized $count ONNX models.", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            } else {
+                val discovered = suite.discoverModels()
+                resetBenchmarkUi(discovered.size)
+                populateRecentModels(suite)
+            }
+        }
 
-        // 4. Benchmark Runner Controls (Start/Resume, Pause, Stop/Restart)
+        // 3. Benchmark Runner Controls (Start/Resume, Pause, Stop/Restart)
         btnStartBenchmark.setOnClickListener {
             startOrResumeBenchmark()
         }
