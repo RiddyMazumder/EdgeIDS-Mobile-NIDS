@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Facebook Dark Theme Palette -->
+    <color name="colorPrimary">#2D88FF</color>
+    <color name="colorPrimaryDark">#18191A</color>
+    <color name="colorAccent">#2D88FF</color>
+    <color name="bg_dark">#18191A</color>
+    <color name="card_bg">#242526</color>
+    <color name="card_border">#3A3B3C</color>
+    <color name="text_primary">#E4E6EB</color>
+    <color name="text_secondary">#B0B3B8</color>
+    <color name="text_accent">#2D88FF</color>
+    <color name="status_green">#31A24C</color>
+    <color name="status_amber">#F59E0B</color>
+    <color name="status_red">#FA383E</color>
+    <color name="badge_purple">#8B5CF6</color>
+</resources>

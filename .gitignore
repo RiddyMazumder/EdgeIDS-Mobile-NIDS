@@ -1,0 +1,27 @@
+# Gradle build outputs & cache
+.gradle/
+build/
+app/build/
+AndroidEdgeIDS/build/
+AndroidEdgeIDS/app/build/
+AndroidEdgeIDS/.gradle/
+
+# Android Local configuration
+local.properties
+AndroidEdgeIDS/local.properties
+
+# Android Studio & IntelliJ IDE
+.idea/
+AndroidEdgeIDS/.idea/
+*.iml
+*.iws
+*.ipr
+
+# Binaries & Generated artifacts
+*.apk
+*.aar
+
+# OS / Misc
+.DS_Store
+Thumbs.db
+*.log
