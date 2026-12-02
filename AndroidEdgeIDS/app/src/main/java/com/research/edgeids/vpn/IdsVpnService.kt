@@ -183,6 +183,10 @@ class IdsVpnService : VpnService() {
                     seq = seq
                 )
 
+                if (seq % 5L == 0L || isAttack) {
+                    Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=${alertCounter.get()} CAP_MS=$capMs EXT_MS=$extMs INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${engine.modelFileName} RSS_MB=$lastRssMb")
+                }
+
             } catch (e: Exception) {
                 if (!isRunning.get()) break
             }
