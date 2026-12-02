@@ -40,18 +40,48 @@ EdgeIDS is a production-grade, privacy-preserving Network Intrusion Detection Sy
 │            │ + Latency (ms)     ┌─────────────────────────────────────┐  │
 │            └───────────────────►│ 5-Tuple Real-Time Flow Aggregator │  │
 │                                 └──────────────────┬──────────────────┘  │
-│                                                    │ Live Metrics        │
+│                                                    │ Live Stream         │
 │                                                    ▼                     │
 │  ┌────────────────────────────────────────────────────────────────┐  │
 │  │          Live SOC Dark-Mode Material Dashboard                 │  │
-│  │    (Real-Time Traffic Charts, Alert Feed, Hardware Telemetry)  │  │
+│  │  (Real-Time Traffic Charts, Alert Feed, Laptop Web Server)     │  │
 │  └────────────────────────────────────────────────────────────────┘  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 3. Direct Mobile Installation & Download Links
+## 3. How to View Dashboard on Laptop
+
+You can view the full Security Operations Center (SOC) dark-mode dashboard on your laptop browser in 3 easy ways:
+
+### Method 1: Live Laptop Web Dashboard (Recommended)
+Run the included python web dashboard server on your laptop:
+```bash
+python laptop_dashboard_viewer.py
+```
+This automatically opens `http://localhost:8000` in your web browser showing:
+* **KPI Metrics**: Total Alerts, Critical Alerts, Blocked Attacks, Active TUN Connections
+* **Real-Time Traffic Charts**: Multi-line packets/sec time-series chart (Normal vs Suspicious vs Malicious)
+* **Top Attack Breakdown**: Donut chart breakdown across DDoS, Port Scan, SQLi, XSS, and Brute Force
+* **Live Alerts Feed**: Table updating in real-time with attack class, source IP, severity, and action
+* **System Telemetry Meters**: Live CPU %, Peak RAM MB (`VmHWM`), and ONNX model forward pass latency in ms
+
+### Method 2: Screen Mirroring via scrcpy (0ms Latency)
+Mirror your phone's physical screen directly onto your laptop monitor in 1080p 60fps:
+```bash
+scrcpy --max-fps 60 --window-title "EdgeIDS Mobile SOC Dashboard"
+```
+
+### Method 3: Wireless ADB Logcat Terminal Stream
+Stream live metric logs directly in your laptop terminal:
+```bash
+adb logcat -s EdgeIDS_Metrics EdgeIDS_Engine
+```
+
+---
+
+## 4. Direct Mobile Installation & Download Links
 
 ### Direct Mobile Download Buttons:
 
@@ -66,7 +96,7 @@ EdgeIDS is a production-grade, privacy-preserving Network Intrusion Detection Sy
 
 ---
 
-## 4. Pre-Bundled Model Zoo (144 ONNX Weights)
+## 5. Pre-Bundled Model Zoo (144 ONNX Weights)
 
 The APK includes full model weights for 4 benchmark intrusion detection datasets across INT8 and FP16 precisions:
 
@@ -80,7 +110,7 @@ The APK includes full model weights for 4 benchmark intrusion detection datasets
 
 ---
 
-## 5. Live Wi-Fi Attack Testing (Laptop to Phone)
+## 6. Live Wi-Fi Attack Testing (Laptop to Phone)
 
 Test EdgeIDS in real-time by generating attacks from a laptop connected to the same Wi-Fi router as your phone:
 
@@ -93,15 +123,9 @@ cd EdgeIDS-Mobile-NIDS
 python live_wifi_attack_generator.py --target <PHONE_WIFI_IP> --attack all
 ```
 
-### Supported Live Attack Types
-* portscan: Rapid TCP SYN and port sweep.
-* udp: High-volume UDP flood packet stream.
-* http: HTTP Flood / Slowloris application DoS.
-* sqli: Web application SQL injection and XSS probe strings.
-
 ---
 
-## 6. Developer & ADB Command Reference
+## 7. Developer & ADB Command Reference
 
 For developers building from source and deploying via ADB:
 
@@ -119,7 +143,7 @@ deploy_and_run.bat
 
 ---
 
-## 7. Project Structure
+## 8. Project Structure
 
 ```
 native test on devices/
@@ -135,6 +159,7 @@ native test on devices/
 │   └── push_all_96_models.ps1     # Portable ADB model transfer script
 ├── connect_xiaomi_wireless.py     # Wireless ADB connection & hardware verifier
 ├── live_wifi_attack_generator.py # Laptop-to-phone live attack simulation tool
+├── laptop_dashboard_viewer.py     # Real-time laptop web SOC dashboard server
 ├── models_inventory.json          # ONNX model catalog & dataset dimensions
 └── README.md                      # Project documentation
 ```
