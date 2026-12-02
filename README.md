@@ -5,6 +5,8 @@
 [![Zero Setup](https://img.shields.io/badge/Setup-100%25%20Pre--Bundled%20Models%20(Zero%20Manual%20Download)-blue.svg)](#)
 [![Privacy First](https://img.shields.io/badge/Privacy-100%25%20On--Device%20(No%20Cloud%20Dependency)-purple.svg)](#)
 
+[![DOWNLOAD APP-RELEASE.APK (597 MB)](https://img.shields.io/badge/DOWNLOAD_EDGEIDS_APK-597MB_Direct_Download-blue?style=for-the-badge&logo=android)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/download/v1.0.0/app-release.apk)
+
 ---
 
 ## 1. Overview
@@ -49,17 +51,18 @@ EdgeIDS is a production-grade, privacy-preserving Network Intrusion Detection Sy
 
 ---
 
-## 3. Direct Installation & Quickstart
+## 3. Direct Mobile Installation & Download Links
 
-### Step 1: Download and Install the APK
-1. Download app-release.apk from the Releases section of this GitHub repository.
-2. Open the downloaded .apk file on your Android smartphone.
-3. Tap Install (allow "Install from Unknown Sources" if prompted by your browser).
+### Direct Mobile Download Buttons:
 
-### Step 2: Launch and Start Monitoring
-1. Open EdgeIDS on your phone.
-2. Tap Toggle Monitoring on the main dashboard to start the local VPN packet parser.
-3. The app automatically discovers and loads all 144 pre-bundled ONNX model weights instantly from app assets.
+[![DOWNLOAD APP-RELEASE.APK (597 MB)](https://img.shields.io/badge/DOWNLOAD_EDGEIDS_APK-597MB_Direct_Download-blue?style=for-the-badge&logo=android)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/download/v1.0.0/app-release.apk)
+[![VIEW GITHUB RELEASES](https://img.shields.io/badge/VIEW_GITHUB_RELEASES-v1.0.0-green?style=for-the-badge&logo=github)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/tag/v1.0.0)
+
+### Step-by-Step Installation:
+1. Tap the **DOWNLOAD EDGEIDS APK** button above on your Android phone's browser (Chrome, Edge, Firefox).
+2. Open the downloaded `app-release.apk` file from your phone's **Downloads** folder.
+3. Tap **Install** (allow "Install from Unknown Sources" if prompted by your browser).
+4. Open EdgeIDS on your phone and tap **Toggle Monitoring** — all 144 pre-loaded models are active and ready instantly!
 
 ---
 
@@ -120,6 +123,8 @@ deploy_and_run.bat
 
 ```
 native test on devices/
+├── apk/
+│   └── README.md                  # Direct APK download link & file location notice
 ├── AndroidEdgeIDS/                # Main Android Studio Project (API 26-35+)
 │   ├── app/
 │   │   ├── src/main/assets/models # 144 Pre-Bundled ONNX Model Weights (INT8 & FP16)
