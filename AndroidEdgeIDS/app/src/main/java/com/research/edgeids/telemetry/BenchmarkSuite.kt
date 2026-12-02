@@ -111,23 +111,39 @@ class BenchmarkSuite(private val context: Context) {
             }
         }
 
-        // 3. Bundled assets
-        try {
-            val assetModels = context.assets.list("models") ?: emptyArray()
-            for (m in assetModels) {
-                if (m.endsWith(".onnx", ignoreCase = true)) {
-                    val assetPath = "models/$m"
-                    val size = try { context.assets.open(assetPath).use { it.available().toLong() } } catch (e: Exception) { 0L }
-                    if (list.none { it.name == m }) {
-                        list.add(FileDescriptorWrapper(name = m, path = assetPath, isAsset = true, sizeBytes = size))
-                    }
-                }
+        // 3. Bundled assets (recursively discover all models/ subdirectories)
+        val assetModels = discoverAssetModels("models")
+        for (m in assetModels) {
+            if (list.none { it.name == m.name }) {
+                list.add(m)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error listing asset models: ${e.message}")
         }
 
         return list.distinctBy { it.path }
+    }
+
+    private fun discoverAssetModels(assetDir: String): List<FileDescriptorWrapper> {
+        val list = mutableListOf<FileDescriptorWrapper>()
+        try {
+            val items = context.assets.list(assetDir) ?: emptyArray()
+            for (item in items) {
+                val subPath = if (assetDir.isEmpty()) item else "$assetDir/$item"
+                if (item.endsWith(".onnx", ignoreCase = true)) {
+                    val size = try {
+                        context.assets.open(subPath).use { it.available().toLong() }
+                    } catch (e: Exception) { 0L }
+                    val displayName = if (subPath.startsWith("models/")) subPath.substring(7) else subPath
+                    list.add(FileDescriptorWrapper(name = displayName, path = subPath, isAsset = true, sizeBytes = size))
+                } else if (!item.contains(".")) {
+                    // Recurse into subdirectory
+                    val subItems = discoverAssetModels(subPath)
+                    list.addAll(subItems)
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error listing asset models for $assetDir: ${e.message}")
+        }
+        return list
     }
 
     /**
