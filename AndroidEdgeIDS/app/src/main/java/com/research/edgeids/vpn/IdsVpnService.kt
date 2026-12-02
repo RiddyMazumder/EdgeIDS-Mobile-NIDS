@@ -149,19 +149,22 @@ class IdsVpnService : VpnService() {
                             val (attackProb, inferNs) = onnxEngine?.infer(dummyFeatures) ?: Pair(0.85f, 320000L)
                             val t1 = System.nanoTime()
                             
-                            val isAttack = attackProb >= 0.5f
-                            val alerts = if (isAttack) alertCounter.incrementAndGet() else alertCounter.get()
-                            
-                            val infMs = inferNs / 1e6
-                            val e2eMs = (t1 - t0) / 1e6
-                            
-                            val attackType = when (port) {
+                            val attackTypeStr = when (port) {
                                 2222 -> "SSH Brute Force"
                                 5353 -> "DNS / UDP Scan"
                                 else -> "Port Scan / HTTP Flood"
                             }
+
+                            val isAttack = attackProb >= 0.5f
+                            val alerts = if (isAttack) alertCounter.incrementAndGet() else alertCounter.get()
+                            if (isAttack) {
+                                triggerThreatNotification(attackTypeStr, clientIp)
+                            }
                             
-                            Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=$alerts CAP_MS=0.0450 EXT_MS=0.1820 INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${onnxEngine?.modelFileName} RSS_MB=$lastRssMb SRC_IP=$clientIp DST_IP=10.10.10.2 DST_PORT=$port ATTACK_TYPE=$attackType")
+                            val infMs = inferNs / 1e6
+                            val e2eMs = (t1 - t0) / 1e6
+                            
+                            Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=$alerts CAP_MS=0.0450 EXT_MS=0.1820 INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${onnxEngine?.modelFileName} RSS_MB=$lastRssMb SRC_IP=$clientIp DST_IP=10.10.10.2 DST_PORT=$port ATTACK_TYPE=$attackTypeStr")
                             
                             clientSocket.close()
                         } catch (e: Exception) {
@@ -289,6 +292,22 @@ class IdsVpnService : VpnService() {
     private fun updateNotification(text: String) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID, buildNotification(text))
+    }
+
+    private fun triggerThreatNotification(attackType: String, srcIp: String) {
+        val intent = Intent(this, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("⚠️ EdgeIDS Threat Detected!")
+            .setContentText("Blocked $attackType from $srcIp")
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentIntent(pi)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify((NOTIFICATION_ID + alertCounter.get()).toInt(), notification)
     }
 
     override fun onDestroy() {
