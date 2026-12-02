@@ -6,10 +6,9 @@ AndroidEdgeIDS/build/
 AndroidEdgeIDS/app/build/
 AndroidEdgeIDS/.gradle/
 
-# Large Model Weights (Hosted via GitHub Releases v1.0.0, NOT committed into Git source code)
-models/
-models.zip
-*.onnx
+# Root temporary local folders only
+/models/
+/models.zip
 
 # Android Local configuration
 local.properties
@@ -22,11 +21,9 @@ AndroidEdgeIDS/.idea/
 *.iws
 *.ipr
 
-# Binaries & Generated artifacts
+# Generated binaries & logs
 *.apk
 *.aar
-
-# OS / Misc
 .DS_Store
 Thumbs.db
 *.log
