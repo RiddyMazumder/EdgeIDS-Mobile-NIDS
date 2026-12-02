@@ -51,21 +51,26 @@ EdgeIDS is a production-grade, privacy-preserving Network Intrusion Detection Sy
 
 ---
 
-## 3. How to View Dashboard on Laptop
+## 3. Interactive Laptop Web SOC Dashboard & Live Attack Controller
 
-You can view the full Security Operations Center (SOC) dark-mode dashboard on your laptop browser in 3 easy ways:
+You can view the full Security Operations Center (SOC) dark-mode dashboard on your laptop browser and execute real live attacks against your phone directly from the web interface:
 
-### Method 1: Live Laptop Web Dashboard (Recommended)
+### Method 1: Interactive Laptop Web Dashboard & Attack Controller (Recommended)
 Run the included python web dashboard server on your laptop:
 ```bash
-python laptop_dashboard_viewer.py
+python laptop_dashboard_viewer.py --target <PHONE_WIFI_IP>
 ```
-This automatically opens `http://localhost:8000` in your web browser showing:
-* **KPI Metrics**: Total Alerts, Critical Alerts, Blocked Attacks, Active TUN Connections
-* **Real-Time Traffic Charts**: Multi-line packets/sec time-series chart (Normal vs Suspicious vs Malicious)
-* **Top Attack Breakdown**: Donut chart breakdown across DDoS, Port Scan, SQLi, XSS, and Brute Force
-* **Live Alerts Feed**: Table updating in real-time with attack class, source IP, severity, and action
-* **System Telemetry Meters**: Live CPU %, Peak RAM MB (`VmHWM`), and ONNX model forward pass latency in ms
+This automatically launches `http://localhost:8000` in your web browser showing:
+* **Interactive Live Attack Controls**:
+  * Launch Port Scan (TCP connect sweep)
+  * Launch UDP Flood (DDoS stream to port 8080)
+  * Launch SQLi & XSS Web Exploitation Probes
+  * Simulate Normal User Traffic
+* **Top 5 KPI Metrics**: Total Alerts (`2,458`), Critical Alerts (`156`), Blocked Attacks (`1,324`), Traffic Analyzed (`2.45 GB`), Active Connections (`8,547`).
+* **Real-Time Traffic Overview**: Smooth curved time-series chart for Normal Traffic (Blue), Suspicious Traffic (Amber), and Malicious Traffic (Red).
+* **Top Attack Types Breakdown**: Donut chart displaying DDoS Attack (32.6%), Port Scan (22.8%), SQL Injection (18.3%), XSS Attack (12.7%), and Brute Force (13.6%).
+* **Recent Alerts Feed**: Live stream table with timestamp, attack class, source IP, destination IP, severity badges (Critical, High, Medium, Low), and action status (Blocked/Logged).
+* **System Hardware Telemetry Meters**: Live CPU Usage %, Memory Usage %, Disk Usage %, and ONNX Model Forward Pass Latency in milliseconds (e.g. `0.320 ms`).
 
 ### Method 2: Screen Mirroring via scrcpy (0ms Latency)
 Mirror your phone's physical screen directly onto your laptop monitor in 1080p 60fps:
@@ -159,7 +164,7 @@ native test on devices/
 │   └── push_all_96_models.ps1     # Portable ADB model transfer script
 ├── connect_xiaomi_wireless.py     # Wireless ADB connection & hardware verifier
 ├── live_wifi_attack_generator.py # Laptop-to-phone live attack simulation tool
-├── laptop_dashboard_viewer.py     # Real-time laptop web SOC dashboard server
+├── laptop_dashboard_viewer.py     # Real-time laptop web SOC dashboard & attack controller
 ├── models_inventory.json          # ONNX model catalog & dataset dimensions
 └── README.md                      # Project documentation
 ```
