@@ -244,7 +244,40 @@ def adb_logcat_reader():
             cmd = ["adb", "logcat", "-v", "time", "-s", "EdgeIDS_Metrics", "IdsVpnService", "OnnxIdsEngine"]
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             for line in proc.stdout:
-                if "PKTS=" in line:
+                if "MODEL_BENCHMARK" in line:
+                    try:
+                        parts = dict(part.split("=") for part in line.strip().split() if "=" in part)
+                        model_name = parts.get("model", "")
+                        mean_ms = float(parts.get("mean_ms", 0.0))
+                        weight_mb = float(parts.get("weight_mb", 0.0))
+                        dataset = parts.get("dataset", "")
+                        precision = parts.get("precision", "INT8")
+                        dim = int(parts.get("dim", 54))
+
+                        found = False
+                        for item in STATE["model_inventory"]:
+                            if item["model"] == model_name:
+                                item["latency_ms"] = mean_ms
+                                item["status"] = "Evaluated (On-Device)"
+                                item["caught"] += 1
+                                found = True
+                                break
+                        if not found:
+                            STATE["model_inventory"].append({
+                                "model": model_name,
+                                "dataset": dataset,
+                                "precision": precision,
+                                "dim": dim,
+                                "size_mb": weight_mb,
+                                "latency_ms": mean_ms,
+                                "caught": 1,
+                                "missed": 0,
+                                "status": "Evaluated (On-Device)"
+                            })
+                    except Exception:
+                        pass
+
+                elif "PKTS=" in line:
                     try:
                         parts = dict(part.split("=") for part in line.strip().split() if "=" in part)
                         if "PKTS" in parts:
@@ -592,6 +625,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                     <button id="btnSqli" class="btn btn-purple" onclick="toggleAttack('sqli')">🟣 SQLi / XSS Probes</button>
                     <button class="btn btn-red" onclick="stopAllAttacks()">🛑 STOP ALL ATTACKS</button>
                     <button class="btn btn-blue" onclick="start6PhaseExperiment()">⚡ Start 6-Phase Experiment</button>
+                    <button class="btn btn-purple" onclick="run144ModelBenchmark()">⚡ Run 144-Model On-Device Benchmark</button>
                 </div>
             </div>
 
@@ -928,7 +962,17 @@ class SOCServer(BaseHTTPRequestHandler):
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
             self.wfile.write(json.dumps({"status": "stopped_all"}).encode('utf-8'))
-            self.wfile.write(json.dumps({"status": "toggled", "attack": attack_type, "active": STATE["active_attacks"][attack_type]}).encode('utf-8'))
+
+        elif path == '/api/start_benchmark':
+            try:
+                subprocess.run(["adb", "shell", "am", "start", "-n", "com.research.edgeids/.MainActivity", "--ez", "AUTO_BENCHMARK", "true"])
+                STATE["attack_status_msg"] = "ACTIVE: Launched 144-Model On-Device Benchmark Sweep on Phone!"
+            except Exception as e:
+                STATE["attack_status_msg"] = f"ADB Notice: {e}"
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "benchmark_started"}).encode('utf-8'))
 
         elif path == '/api/experiment':
             action = query.get('action', ['start'])[0]

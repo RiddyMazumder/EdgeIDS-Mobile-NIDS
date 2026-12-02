@@ -326,6 +326,7 @@ class BenchmarkSuite(private val context: Context) {
                     writer.flush()
 
                     onProgress?.invoke(idx + 1, models.size, model.name, meanMs)
+                    Log.i("EdgeIDS_Metrics", "MODEL_BENCHMARK index=${idx + 1} total=${models.size} model=${model.name} dataset=$dataset precision=$precision dim=$dim weight_mb=${String.format(Locale.US, "%.2f", weightSizeMb)} mean_ms=${String.format(Locale.US, "%.3f", meanMs)} median_ms=${String.format(Locale.US, "%.3f", medianMs)} max_ms=${String.format(Locale.US, "%.3f", maxMs)} ips=${String.format(Locale.US, "%.0f", throughputIps)} ram_mb=${String.format(Locale.US, "%.2f", mem.rssMb)} verdict=$verdict")
                     onLiveModelStats?.invoke(
                         LiveModelStats(
                             index = idx + 1,
