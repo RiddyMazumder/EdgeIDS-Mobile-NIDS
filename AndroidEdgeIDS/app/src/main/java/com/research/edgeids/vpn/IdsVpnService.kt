@@ -272,7 +272,12 @@ class IdsVpnService : VpnService() {
 
                 // Stage 4: Alert decision + end-to-end timestamp
                 val isAttack = attackProb >= 0.5f
-                if (isAttack) alertCounter.incrementAndGet()
+                if (isAttack) {
+                    alertCounter.incrementAndGet()
+                    if (seq % 10L == 0L) {
+                        triggerThreatNotification("Malicious Traffic Flow", "TUN 10.10.10.2")
+                    }
+                }
                 val tAlertEnd = System.nanoTime()
 
                 if (seq % 50L == 0L) {
@@ -302,7 +307,7 @@ class IdsVpnService : VpnService() {
                 )
 
                 if (seq % 5L == 0L || isAttack) {
-                    Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=${alertCounter.get()} CAP_MS=$capMs EXT_MS=$extMs INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${engine.modelFileName} RSS_MB=$lastRssMb")
+                    Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=${alertCounter.get()} CAP_MS=$capMs EXT_MS=$extMs INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${engine.modelFileName} RSS_MB=$lastRssMb SRC_IP=10.10.10.2 DST_IP=External ACTION=${if (isAttack) "Blocked" else "Forwarded"}")
                 }
 
             } catch (e: Exception) {
