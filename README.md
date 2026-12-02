@@ -5,7 +5,7 @@
 [![Zero Setup](https://img.shields.io/badge/Setup-100%25%20Pre--Bundled%20Models%20(Zero%20Manual%20Download)-blue.svg)](#)
 [![Privacy First](https://img.shields.io/badge/Privacy-100%25%20On--Device%20(No%20Cloud%20Dependency)-purple.svg)](#)
 
-[![DOWNLOAD APP-RELEASE.APK (597 MB)](https://img.shields.io/badge/DOWNLOAD_EDGEIDS_APK-597MB_Direct_Download-blue?style=for-the-badge&logo=android)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/download/v1.0.0/app-release.apk)
+[![DOWNLOAD APP-RELEASE.APK (597 MB)](https://img.shields.io/badge/DOWNLOAD_EDGEIDS_APK-597MB_Direct_Download-blue?style=for-the-badge&logo=android)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/download/v1.1.0/app-release.apk)
 
 ---
 
@@ -55,8 +55,8 @@ EdgeIDS is a production-grade, privacy-preserving Network Intrusion Detection Sy
 
 ### Direct Mobile Download Buttons:
 
-[![DOWNLOAD APP-RELEASE.APK (597 MB)](https://img.shields.io/badge/DOWNLOAD_EDGEIDS_APK-597MB_Direct_Download-blue?style=for-the-badge&logo=android)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/download/v1.0.0/app-release.apk)
-[![VIEW GITHUB RELEASES](https://img.shields.io/badge/VIEW_GITHUB_RELEASES-v1.0.0-green?style=for-the-badge&logo=github)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/tag/v1.0.0)
+[![DOWNLOAD APP-RELEASE.APK (597 MB)](https://img.shields.io/badge/DOWNLOAD_EDGEIDS_APK-597MB_Direct_Download-blue?style=for-the-badge&logo=android)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/download/v1.1.0/app-release.apk)
+[![VIEW GITHUB RELEASES](https://img.shields.io/badge/VIEW_GITHUB_RELEASES-v1.1.0-green?style=for-the-badge&logo=github)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/tag/v1.1.0)
 
 ### Step-by-Step Installation:
 1. Tap the **DOWNLOAD EDGEIDS APK** button above on your Android phone's browser (Chrome, Edge, Firefox).
