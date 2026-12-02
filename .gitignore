@@ -6,6 +6,11 @@ AndroidEdgeIDS/build/
 AndroidEdgeIDS/app/build/
 AndroidEdgeIDS/.gradle/
 
+# Large Model Weights (Hosted via GitHub Releases v1.0.0, NOT committed into Git source code)
+models/
+models.zip
+*.onnx
+
 # Android Local configuration
 local.properties
 AndroidEdgeIDS/local.properties
