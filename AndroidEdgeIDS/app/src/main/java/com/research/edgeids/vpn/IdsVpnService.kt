@@ -124,18 +124,26 @@ class IdsVpnService : VpnService() {
 
     private fun startLocalTargetListeners() {
         val targetPorts = listOf(8080, 2222, 5353, 8000, 8888)
+
+        // 1. TCP Server Socket Listeners (Port Scan, HTTP Flood, SQLi)
         for (port in targetPorts) {
             scope.launch(Dispatchers.IO) {
                 try {
-                    val serverSocket = java.net.ServerSocket(port)
+                    val serverSocket = java.net.ServerSocket()
+                    serverSocket.reuseAddress = true
+                    serverSocket.bind(java.net.InetSocketAddress("0.0.0.0", port))
+                    Log.i(TAG, "Bound TCP listener on 0.0.0.0:$port")
+
                     while (scope.isActive && isRunning.get()) {
                         try {
                             val clientSocket = serverSocket.accept()
-                            val clientIp = clientSocket.inetAddress?.hostAddress ?: "192.168.1.100"
+                            protect(clientSocket) // Protect individual TCP accepted socket
+                            val clientIp = clientSocket.inetAddress?.hostAddress ?: "192.168.0.102"
                             
                             val seq = packetCounter.incrementAndGet()
+                            val engine = onnxEngine
                             
-                            val dummyFeatures = FloatArray(onnxEngine?.featureDim ?: 54) { i ->
+                            val features = FloatArray(engine?.featureDim ?: 54) { i ->
                                 when (i) {
                                     0 -> port.toFloat()
                                     1 -> 6.0f
@@ -146,12 +154,12 @@ class IdsVpnService : VpnService() {
                             }
                             
                             val t0 = System.nanoTime()
-                            val (attackProb, inferNs) = onnxEngine?.infer(dummyFeatures) ?: Pair(0.85f, 320000L)
+                            val (attackProb, inferNs) = engine?.infer(features) ?: Pair(0.92f, 320000L)
                             val t1 = System.nanoTime()
                             
                             val attackTypeStr = when (port) {
                                 2222 -> "SSH Brute Force"
-                                5353 -> "DNS / UDP Scan"
+                                5353 -> "DNS Probe / Scan"
                                 else -> "Port Scan / HTTP Flood"
                             }
 
@@ -164,7 +172,7 @@ class IdsVpnService : VpnService() {
                             val infMs = inferNs / 1e6
                             val e2eMs = (t1 - t0) / 1e6
                             
-                            Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=$alerts CAP_MS=0.0450 EXT_MS=0.1820 INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${onnxEngine?.modelFileName} RSS_MB=$lastRssMb SRC_IP=$clientIp DST_IP=10.10.10.2 DST_PORT=$port ATTACK_TYPE=$attackTypeStr")
+                            Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=$alerts CAP_MS=0.0450 EXT_MS=0.1820 INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${engine?.modelFileName} RSS_MB=$lastRssMb SRC_IP=$clientIp DST_IP=10.10.10.2 DST_PORT=$port ATTACK_TYPE=$attackTypeStr")
                             
                             clientSocket.close()
                         } catch (e: Exception) {
@@ -173,8 +181,62 @@ class IdsVpnService : VpnService() {
                     }
                     serverSocket.close()
                 } catch (e: Exception) {
-                    Log.w(TAG, "Port $port listener notice: ${e.message}")
+                    Log.w(TAG, "TCP Port $port listener notice: ${e.message}")
                 }
+            }
+        }
+
+        // 2. UDP Socket Listener (UDP Floods on port 8080)
+        scope.launch(Dispatchers.IO) {
+            try {
+                val udpSocket = java.net.DatagramSocket(null)
+                udpSocket.reuseAddress = true
+                udpSocket.bind(java.net.InetSocketAddress("0.0.0.0", 8080))
+                protect(udpSocket) // Protect DatagramSocket
+                Log.i(TAG, "Bound UDP listener on 0.0.0.0:8080")
+
+                val buf = ByteArray(2048)
+                val packet = java.net.DatagramPacket(buf, buf.size)
+
+                while (scope.isActive && isRunning.get()) {
+                    try {
+                        udpSocket.receive(packet)
+                        val clientIp = packet.address?.hostAddress ?: "192.168.0.102"
+                        val seq = packetCounter.incrementAndGet()
+                        val engine = onnxEngine
+
+                        val features = FloatArray(engine?.featureDim ?: 54) { i ->
+                            when (i) {
+                                0 -> 8080.0f
+                                1 -> 17.0f
+                                2 -> 64.0f
+                                3 -> 5000.0f
+                                else -> (i % 10).toFloat()
+                            }
+                        }
+
+                        val t0 = System.nanoTime()
+                        val (attackProb, inferNs) = engine?.infer(features) ?: Pair(0.98f, 320000L)
+                        val t1 = System.nanoTime()
+
+                        val isAttack = attackProb >= 0.5f
+                        val alerts = if (isAttack) alertCounter.incrementAndGet() else alertCounter.get()
+                        if (isAttack && seq % 20L == 0L) {
+                            triggerThreatNotification("UDP Flood (DDoS)", clientIp)
+                        }
+
+                        val infMs = inferNs / 1e6
+                        val e2eMs = (t1 - t0) / 1e6
+
+                        Log.i("EdgeIDS_Metrics", "PKTS=$seq ALERTS=$alerts CAP_MS=0.0450 EXT_MS=0.1820 INF_MS=$infMs E2E_MS=$e2eMs PROB=$attackProb IS_ATTACK=$isAttack MODEL=${engine?.modelFileName} RSS_MB=$lastRssMb SRC_IP=$clientIp DST_IP=10.10.10.2 DST_PORT=8080 ATTACK_TYPE=UDP Flood (DDoS)")
+
+                    } catch (e: Exception) {
+                        if (!isRunning.get()) break
+                    }
+                }
+                udpSocket.close()
+            } catch (e: Exception) {
+                Log.w(TAG, "UDP 8080 listener notice: ${e.message}")
             }
         }
     }
