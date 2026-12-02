@@ -225,38 +225,52 @@ def toggle_attack(attack_type, target_ip, enable=None):
     else:
         STATE["attack_status_msg"] = f"STOPPED: {attack_type.upper()} generator disabled"
 
+STATE["device_status"] = "DISCONNECTED: No Target Phone Connected via ADB"
+
 # ADB Bridge Reader Thread
 def adb_logcat_reader():
-    cmd = ["adb", "logcat", "-v", "time", "-s", "EdgeIDS_Metrics", "IdsVpnService", "OnnxIdsEngine"]
-    try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        for line in proc.stdout:
-            if "PKTS=" in line:
-                try:
-                    parts = dict(part.split("=") for part in line.strip().split() if "=" in part)
-                    if "PKTS" in parts:
-                        STATE["total_packets"] = int(parts["PKTS"])
-                    if "ALERTS" in parts:
-                        STATE["total_alerts"] = int(parts["ALERTS"])
-                    if "INF_MS" in parts:
-                        STATE["model_latency_ms"] = float(parts["INF_MS"])
-                    if "MODEL" in parts:
-                        STATE["active_model"] = parts["MODEL"]
-                    if "RSS_MB" in parts:
-                        STATE["ram_mb"] = float(parts["RSS_MB"])
-                    if "IS_ATTACK" in parts:
-                        is_att = parts["IS_ATTACK"].lower() == "true"
-                        if is_att:
-                            STATE["malicious_predictions"] += 1
-                            STATE["caught_attacks"] += 1
-                            STATE["blocked_attacks"] += 1
-                        else:
-                            STATE["normal_predictions"] += 1
-                    STATE["active_connections"] = max(1, random.randint(12, 48))
-                except Exception:
-                    pass
-    except Exception:
-        pass
+    while True:
+        try:
+            # Check if adb device is attached
+            res = subprocess.run(["adb", "devices"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            lines = [l for l in res.stdout.splitlines() if "\tdevice" in l]
+            if not lines:
+                STATE["device_status"] = "DISCONNECTED: No Android Phone Connected via ADB"
+                time.sleep(3)
+                continue
+
+            STATE["device_status"] = f"CONNECTED: Active Device ({lines[0].split()[0]})"
+
+            cmd = ["adb", "logcat", "-v", "time", "-s", "EdgeIDS_Metrics", "IdsVpnService", "OnnxIdsEngine"]
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            for line in proc.stdout:
+                if "PKTS=" in line:
+                    try:
+                        parts = dict(part.split("=") for part in line.strip().split() if "=" in part)
+                        if "PKTS" in parts:
+                            STATE["total_packets"] = int(parts["PKTS"])
+                        if "ALERTS" in parts:
+                            STATE["total_alerts"] = int(parts["ALERTS"])
+                        if "INF_MS" in parts:
+                            STATE["model_latency_ms"] = float(parts["INF_MS"])
+                        if "MODEL" in parts:
+                            STATE["active_model"] = parts["MODEL"]
+                        if "RSS_MB" in parts:
+                            STATE["ram_mb"] = float(parts["RSS_MB"])
+                        if "IS_ATTACK" in parts:
+                            is_att = parts["IS_ATTACK"].lower() == "true"
+                            if is_att:
+                                STATE["malicious_predictions"] += 1
+                                STATE["caught_attacks"] += 1
+                                STATE["blocked_attacks"] += 1
+                            else:
+                                STATE["normal_predictions"] += 1
+                        STATE["active_connections"] = max(1, random.randint(12, 48))
+                    except Exception:
+                        pass
+        except Exception:
+            STATE["device_status"] = "DISCONNECTED: ADB Error"
+            time.sleep(3)
 
 # 6-Phase Research Experiment Runner
 PHASES = [
@@ -557,6 +571,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 </div>
             </div>
 
+            <!-- Device Connection Status Banner -->
+            <div id="deviceStatusBanner" style="padding: 10px 16px; border-radius: 6px; font-weight: 600; font-size: 13px; margin-bottom: 16px; background: rgba(255,59,48,0.2); color: var(--accent-red); border: 1px solid var(--border-color);">
+                DISCONNECTED: No Android Phone Detected via ADB
+            </div>
+
             <!-- Live Attack Controller -->
             <div class="panel">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
@@ -571,6 +590,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                     <button id="btnPortScan" class="btn btn-amber" onclick="toggleAttack('portscan')">🟡 Port Scan</button>
                     <button id="btnUdp" class="btn btn-red" onclick="toggleAttack('udp')">🔴 UDP Flood (DDoS)</button>
                     <button id="btnSqli" class="btn btn-purple" onclick="toggleAttack('sqli')">🟣 SQLi / XSS Probes</button>
+                    <button class="btn btn-red" onclick="stopAllAttacks()">🛑 STOP ALL ATTACKS</button>
                     <button class="btn btn-blue" onclick="start6PhaseExperiment()">⚡ Start 6-Phase Experiment</button>
                 </div>
             </div>
@@ -765,10 +785,27 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             window.open(`/api/export?format=${format}`, '_blank');
         }
 
+        async function stopAllAttacks() {
+            await fetch('/api/stop_all');
+            refresh();
+        }
+
         async function refresh() {
             try {
                 const res = await fetch('/api/state');
                 const data = await res.json();
+
+                const deviceStatusEl = document.getElementById('deviceStatusBanner');
+                if (deviceStatusEl) {
+                    deviceStatusEl.innerText = data.device_status;
+                    if (data.device_status.includes('CONNECTED')) {
+                        deviceStatusEl.style.background = 'rgba(49, 162, 76, 0.2)';
+                        deviceStatusEl.style.color = 'var(--accent-green)';
+                    } else {
+                        deviceStatusEl.style.background = 'rgba(255, 59, 48, 0.2)';
+                        deviceStatusEl.style.color = 'var(--accent-red)';
+                    }
+                }
 
                 document.getElementById('kpiTotalAlerts').innerText = data.total_alerts.toLocaleString();
                 document.getElementById('kpiCritical').innerText = data.critical_alerts.toLocaleString();
@@ -881,6 +918,16 @@ class SOCServer(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
+            self.wfile.write(json.dumps({"status": "toggled", "attack": attack_type, "active": STATE["active_attacks"][attack_type]}).encode('utf-8'))
+
+        elif path == '/api/stop_all':
+            for att in ["normal", "portscan", "udp", "sqli"]:
+                STATE["active_attacks"][att] = False
+            STATE["attack_status_msg"] = "STOPPED: All live attack generators disabled"
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps({"status": "stopped_all"}).encode('utf-8'))
             self.wfile.write(json.dumps({"status": "toggled", "attack": attack_type, "active": STATE["active_attacks"][attack_type]}).encode('utf-8'))
 
         elif path == '/api/experiment':
