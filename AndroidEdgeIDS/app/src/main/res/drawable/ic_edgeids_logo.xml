@@ -1,0 +1,34 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Transparent Background -->
+
+    <!-- Top Swirl Arc -->
+    <path
+        android:fillColor="#FF1493"
+        android:pathData="M 256,120 C 330,120 390,160 410,220 C 370,180 310,160 256,160 C 202,160 150,185 120,225 C 140,160 195,120 256,120 Z" />
+
+    <!-- Bottom Swirl Arc -->
+    <path
+        android:fillColor="#FF1493"
+        android:pathData="M 256,392 C 182,392 122,352 102,292 C 142,332 202,352 256,352 C 310,352 362,327 392,287 C 372,352 317,392 256,392 Z" />
+
+    <!-- Left Circuit Node Circle & Center Line -->
+    <path
+        android:fillColor="#FF1493"
+        android:pathData="M 220,236 A 20,20 0 1,1 220,276 A 20,20 0 1,1 220,236 Z" />
+    <path
+        android:strokeColor="#FF1493"
+        android:strokeWidth="12"
+        android:strokeLineCap="round"
+        android:pathData="M 180,270 C 200,290 230,290 256,256 C 282,222 312,222 332,242" />
+
+    <!-- Right Circuit Node Circle -->
+    <path
+        android:fillColor="#FF1493"
+        android:pathData="M 292,236 A 20,20 0 1,1 292,276 A 20,20 0 1,1 292,236 Z" />
+
+</vector>
