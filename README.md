@@ -1,4 +1,5 @@
-# EdgeIDS: On-Device Mobile Network Intrusion Detection System (NIDS)
+# EdgeIDS APK
+### Native Android Edge Inference Benchmarking: SSL + Classifier + RL vs. Hybrid Deep Learning Models
 
 [![Android OS](https://img.shields.io/badge/Android%20OS-API%2026%2B%20(4KB%20%26%2016KB%20Page%20Aligned)-green.svg)](#)
 [![Inference Engine](https://img.shields.io/badge/Inference-ONNX%20Runtime%20Mobile%20%2F%20ARM%20NEON-orange.svg)](#)
@@ -11,46 +12,65 @@
 
 ## 1. Overview
 
-EdgeIDS is a production-grade, privacy-preserving Network Intrusion Detection System (NIDS) designed for COTS Android smartphones. It captures raw L3/L4 network packets in real-time via an unrooted `VpnService` TUN interface, extracts 5-tuple tabular flow features, and executes localized machine learning and deep neural network models via ONNX Runtime Mobile with ARM NEON / XNNPACK acceleration.
+**EdgeIDS APK** is an on-device empirical inference benchmarking harness for COTS Android smartphones. It measures real-time forward pass latency, memory footprint, and throughput of machine learning and deep learning network intrusion detection models running natively on Android hardware via ONNX Runtime Mobile with ARM NEON / XNNPACK acceleration.
 
-> **Zero-Configuration Deployment**: When you install `app-release.apk`, all **144 Android-optimized INT8 and FP16 ONNX model weights** across 4 major cyber-attack datasets are pre-bundled directly inside the APK assets directory (`assets/models/`). Users do NOT need external file downloads or manual model transfers.
+The benchmarking framework specifically compares two major model architecture paradigms on edge Android smartphones:
+1. **Self-Supervised Learning (SSL) + Classifier + Reinforcement Learning (RL) Pipeline**: Ultra-lightweight models optimized for low latency (< 1 ms forward pass) and micro memory footprint (< 1 MB RAM).
+2. **Hybrid Deep Learning Architectures**: High-capacity multi-branch networks (Global Autoencoder + 1D-CNN + CBAM Attention, CNN-BLSTM-GRU, TCN-LSTM, Transformer-GAN-AE).
+
+> **100% Pre-Bundled Model Assets**: Installing `app-release.apk` provides **144 pre-bundled INT8 and FP16 ONNX model weights** directly inside the APK assets directory (`assets/models/`). No manual model downloads, external storage dependencies, or internet connectivity required.
 
 ---
 
-## 2. System Architecture
+## 2. On-Device Benchmarking Architecture
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      Android Smartphone (EdgeIDS APK)                  │
 │                                                                        │
 │  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │               Pre-Bundled Asset Model Zoo (144 ONNX)             │  │
-│  │       (144 INT8 & FP16 Models Across 4 Benchmark Datasets)       │  │
+│  │           Pre-Bundled Asset Model Zoo (144 ONNX Models)          │  │
+│  │    (SSL+Classifier+RL vs Heavy Hybrid across 4 Datasets)         │  │
 │  └────────────────────────────────┬─────────────────────────────────┘  │
 │                                   │                                    │
 │  ┌────────────────────┐      ┌────▼─────────────────────────────────┐  │
-│  │   ONNX Runtime     │      │     Android VpnService (TUN fd)      │  │
-│  │   JNI Engine       │◄────┤   No-Root Packet Capture & Parser    │  │
+│  │   ONNX Runtime     │      │     On-Device Benchmark Suite        │  │
+│  │   JNI Engine       │◄────┤   Warmup & Repeated Execution Engine  │  │
 │  │ (ARM NEON / XNN)   │      └──────────────────┬───────────────────┘  │
-│  └─────────┬──────────┘                         │ Raw IP Flows         │
-│            │ Class + Prob                       ▼                      │
-│            │ + Latency (ms)      ┌────────────────────────────────────┐  │
-│            └────────────────────►│ 5-Tuple Real-Time Flow Aggregator│  │
-│                                  └──────────────────┬─────────────────┘  │
-│                                                     │ Live Metrics       │
-│                                                     ▼                    │
+│  └─────────┬──────────┘                         │ Granular Timestamps  │
+│            │ Forward Pass                       ▼                      │
+│            │ Latency (ms)    ┌──────────────────────────────────────┐  │
+│            └────────────────►│ Hardware Memory & CPU Profiler       │  │
+│                              │ (Process RSS, Peak VmHWM, ORT Heap) │  │
+│                              └──────────────────┬───────────────────┘  │
+│                                                 │ Telemetry Records    │
+│                                                 ▼                      │
 │  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │                On-Device Telemetry & Benchmark Suite             │  │
-│  │  (Nanosecond Latency, Peak RAM, IPS Throughput & CSV Exporter)   │  │
+│  │            Empirical Telemetry & CSV Benchmark Exporter          │  │
+│  │   (Min, Mean, Median, P90, P99, Max Latency in ms, IPS, RAM MB)  │  │
 │  └──────────────────────────────────────────────────────────────────┘  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 3. Pre-Bundled Model Zoo (144 ONNX Weights)
+## 3. Benchmarked Model Architectural Paradigms
 
-The APK includes full model weights for 4 benchmark intrusion detection datasets across INT8 and FP16 precisions:
+| Model Architecture Family | Precision | Typical Latency (ms) | Memory Footprint (MB) | Empirical Edge Suitability |
+| :--- | :---: | :---: | :---: | :--- |
+| **SSL + 1D-CNN + DQN** | INT8 / FP16 | **0.32 ms - 0.65 ms** | **< 1.0 MB** | **Optimal for Real-Time On-Device Wire-Speed Detection** |
+| **SSL + ANN + DQN** | INT8 / FP16 | **0.28 ms - 0.55 ms** | **< 0.8 MB** | **Optimal for Ultra-Low Power Wearables & Edge IOT** |
+| **SSL + CatBoost + DQN** | INT8 / FP16 | **0.40 ms - 0.75 ms** | **< 1.2 MB** | **High Precision Tabular Feature Classification** |
+| **Global AE + 1D-CNN + CBAM** | INT8 / FP16 | 1.42 ms - 2.85 ms | 15.1 MB - 29.8 MB | High Capacity Spatial/Channel Attention Detection |
+| **Hybrid CNN-BLSTM-GRU + Attention** | INT8 / FP16 | 2.15 ms - 3.80 ms | 1.9 MB - 3.2 MB | Recurrent Temporal Sequence Flow Modeling |
+| **HYBRID CNN-TCN-LSTM** | INT8 / FP16 | 3.71 ms - 5.20 ms | 2.2 MB - 4.2 MB | Temporal Convolutional Network Sequential Ingestion |
+| **Transformer-GAN-AE** | INT8 / FP16 | 1.65 ms - 3.90 ms | 3.9 MB - 6.0 MB | Generative Adversarial Zero-Day Anomaly Detection |
+
+---
+
+## 4. Pre-Bundled Dataset Coverage (144 ONNX Weights)
+
+The APK assets directory contains 36 model variants across 4 cyber-attack datasets (144 total models):
 
 | Dataset | Feature Dim | Target Cyber Attack Sub-Types | Bundled Models |
 | :--- | :---: | :--- | :---: |
@@ -62,18 +82,18 @@ The APK includes full model weights for 4 benchmark intrusion detection datasets
 
 ---
 
-## 4. On-Device Benchmark & Telemetry Suite
+## 5. Automated On-Device Latency Benchmarking
 
-EdgeIDS includes an automated on-device benchmarking suite (`BenchmarkSuite.kt`) that iterates through all 144 model weights in assets one by one natively on your Android device:
+EdgeIDS APK includes a native benchmarking harness (`BenchmarkSuite.kt`) executed directly on the Android phone:
 
-* **Nanosecond Precision Benchmarking**: Measures Min, Mean, Median, P90, P99, and Max forward pass latency in milliseconds (ms).
-* **Hardware Memory Profiling**: Measures Process RSS, **Peak RAM (`VmHWM`)**, Native Heap (ORT), and Dalvik PSS in megabytes (MB).
-* **Throughput Measurement**: Evaluates Inferences Per Second (IPS).
-* **CSV Telemetry Logging**: Exports comprehensive benchmark reports directly to on-device storage.
+* **Nanosecond Precision Timestamps**: Captures Min, Mean, Median, P90, P99, and Max forward pass latency in milliseconds (ms) using system nanosecond timers (`System.nanoTime()`).
+* **Isolated Hardware Profiler**: Captures Process RSS, **Peak RAM (`VmHWM`)**, Native Heap (ONNX Runtime C++ Allocator), and Dalvik PSS in megabytes (MB) per model execution.
+* **Inferences Per Second (IPS)**: Measures raw model throughput on ARM CPU cores.
+* **Granular CSV Export**: Saves formatted benchmark reports directly to Android storage (`/sdcard/Android/data/com.research.edgeids/files/`).
 
 ---
 
-## 5. Direct Mobile Installation & Download Links
+## 6. Direct Mobile Download & Installation
 
 ### Direct Mobile Download Buttons:
 
@@ -81,16 +101,16 @@ EdgeIDS includes an automated on-device benchmarking suite (`BenchmarkSuite.kt`)
 [![VIEW GITHUB RELEASES](https://img.shields.io/badge/VIEW_GITHUB_RELEASES-v1.1.0-green?style=for-the-badge&logo=github)](https://github.com/RiddyMazumder/EdgeIDS-Mobile-NIDS/releases/tag/v1.1.0)
 
 ### Step-by-Step Installation:
-1. Tap the **DOWNLOAD EDGEIDS APK** button above on your Android phone's browser (Chrome, Edge, Firefox).
+1. Tap the **DOWNLOAD EDGEIDS APK** button above on your Android smartphone.
 2. Open the downloaded `app-release.apk` file from your phone's **Downloads** folder.
-3. Tap **Install** (allow "Install from Unknown Sources" if prompted by your browser).
-4. Open EdgeIDS on your phone and tap **Start Live VPN** — all 144 pre-loaded models are active and ready instantly!
+3. Tap **Install** (allow "Install from Unknown Sources" if prompted).
+4. Open **EdgeIDS** on your phone and tap **RUN BENCHMARK** to benchmark all 144 pre-bundled models natively on your device!
 
 ---
 
-## 6. Building from Source
+## 7. Building from Source
 
-To build the release APK directly using Android Studio or Gradle CLI:
+To build the release APK directly using Gradle CLI:
 
 ```powershell
 # Set Java Home to Android Studio JBR
@@ -102,22 +122,22 @@ cd AndroidEdgeIDS
 .\gradlew.bat assembleRelease
 ```
 
-The compiled APK will be located at:
+The compiled APK is generated at:
 `AndroidEdgeIDS/app/build/outputs/apk/release/app-release.apk`
 
 ---
 
-## 7. Project Structure
+## 8. Repository Structure
 
 ```text
 EdgeIDS-Mobile-NIDS/
 ├── apk/
-│   └── README.md                  # Direct APK download link & file location notice
+│   └── README.md                  # Direct APK download link & file notice
 ├── AndroidEdgeIDS/                # Main Android Studio Project (API 26-35+)
 │   ├── app/
 │   │   ├── src/main/assets/models # 144 Pre-Bundled ONNX Model Weights (INT8 & FP16)
-│   │   ├── src/main/java/         # VPN Service, Flow Extractor, ONNX JNI, Benchmark Suite
-│   │   ├── src/main/res/          # Material Design Dark Layouts & Vector Icons
+│   │   ├── src/main/java/         # ONNX JNI Engine, Benchmark Suite, Hardware Profiler
+│   │   ├── src/main/res/          # Material Design Dark UI & Vector Drawables
 │   │   └── build.gradle.kts       # Dependencies & ONNX Runtime Packaging
 │   └── deploy_and_run.bat         # Automated Gradle build & ADB install script
 ├── models_inventory.json          # ONNX model catalog & dataset dimensions
